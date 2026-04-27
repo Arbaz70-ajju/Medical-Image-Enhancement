@@ -42,6 +42,10 @@ medical_image_enhancement_flask/static/uploads/*
 medical_image_enhancement_flask/static/outputs/*
 !medical_image_enhancement_flask/static/uploads/.gitkeep
 !medical_image_enhancement_flask/static/outputs/.gitkeep
+!medical_image_enhancement_flask/static/uploads/0.png
+!medical_image_enhancement_flask/static/uploads/6.png
+!medical_image_enhancement_flask/static/outputs/0.png
+!medical_image_enhancement_flask/static/outputs/6.png
 
 # Output files
 *.pdf
