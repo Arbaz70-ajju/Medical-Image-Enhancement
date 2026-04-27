@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MedEnhance AI | Clinical Image Improvement</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;800&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>🩺 MedEnhance AI</h1>
+            <p class="subtitle">Hybrid GAN–Transformer Clinical Image Restoration</p>
+        </header>
+
+        <main>
+            <form id="uploadForm" method="POST" enctype="multipart/form-data" class="upload-box">
+                <input type="file" name="image" id="fileInput" required hidden>
+                <label for="fileInput" class="file-label" id="fileLabel">
+                    📂 Select Medical Scan (DICOM/PNG/JPG)
+                </label>
+
+                <button type="submit" class="btn-enhance" id="enhanceBtn">
+                    🚀 Run Deep Restoration
+                </button>
+            </form>
+
+            {% if output_image %}
+            <section class="results">
+                <div class="comparison-grid">
+                    <!-- Original Image Card -->
+                    <div class="comparison-card">
+                        <span class="card-label">Original scan</span>
+                        <img src="{{ input_image }}" alt="Original medical scan">
+                    </div>
+
+                    <!-- Enhanced Image Card -->
+                    <div class="comparison-card">
+                        <span class="card-label">Deep Enhanced</span>
+                        <img src="{{ output_image }}" alt="Restored medical scan">
+                    </div>
+                </div>
+
+                <!-- Simple Status Bar for Metrics -->
+                <div class="status-bar">
+                    <div class="status-item">
+                        <span class="status-label">SSIM Accuracy</span>
+                        <span class="status-value">{{ metrics.ssim }}</span>
+                    </div>
+                    <div class="status-item">
+                        <span class="status-label">PSNR Gain</span>
+                        <span class="status-value">{{ metrics.psnr }} dB</span>
+                    </div>
+                </div>
+
+                <!-- AI Clinical Report -->
+                <article class="report-card">
+                    <div class="report-header">
+                        <h3>🔍 Clinical Insight</h3>
+                        <div class="lang-toggle">
+                            <button class="lang-btn active" onclick="setLang('en')" id="btn-en">English</button>
+                            <button class="lang-btn" onclick="setLang('hi')" id="btn-hi">Hindi</button>
+                        </div>
+                    </div>
+
+                    <p class="report-text" id="report-content">
+                        {{ report.en if report else 'Clinical analysis will appear here after you run the deep restoration.' }}
+                    </p>
+
+                    <div class="action-buttons">
+                        <a href="{{ output_image }}" download="enhanced_image.png" class="btn-download">
+                            🖼️ Download Scan
+                        </a>
+                        <a href="{{ url_for('download_report') }}" class="btn-report">
+                            📄 Download Clinical PDF
+                        </a>
+                    </div>
+                </article>
+            </section>
+            {% endif %}
+        </main>
+
+        <footer>
+            <p>© 2026 MedEnhance AI | Hybrid GAN-Transformer Project</p>
+        </footer>
+    </div>
+
+    <!-- Floating Chat Toggle -->
+    {% if output_image %}
+    <div class="chat-toggle" id="chatToggle" onclick="toggleChat()">
+        💬
+    </div>
+
+    <!-- AI Clinical Assistant Widget -->
+    <div class="chat-widget" id="chatWidget">
+        <div class="chat-header">
+            <h4>🤖 Clinical Assistant</h4>
+            <button class="close-chat" onclick="toggleChat()">×</button>
+        </div>
+        <div class="chat-messages" id="chatMessages">
+            <div class="message ai-message">
+                Hello! I've analyzed your scan features. Ask me anything about specific contrast details, noise reduction, or anatomical visibility in Image 1 and 2.
+            </div>
+        </div>
+        <div class="chat-input-area">
+            <input type="text" class="chat-input" id="chatInput" placeholder="Ask about this scan..." onkeypress="handleKeyPress(event)">
+            <button class="chat-send" onclick="sendMessage()" id="sendBtn">
+                ▶
+            </button>
+        </div>
+    </div>
+    {% endif %}
+
+    <script>
+        // Language switching data
+        const reportData = {
+            en: {{ report.en | tojson if report else '""' }},
+            hi: {{ report.hi | tojson if report else '""' }}
+        };
+
+        // Update file label when selected
+        document.getElementById('fileInput').onchange = function() {
+            const fileName = this.files[0] ? this.files[0].name : "Select Medical Scan";
+            document.getElementById('fileLabel').innerText = "📄 " + fileName;
+        };
+
+        // Loading state on form submit
+        document.getElementById('uploadForm').onsubmit = function() {
+            const btn = document.getElementById('enhanceBtn');
+            btn.innerHTML = "✨ Processing Scan...";
+            btn.disabled = true;
+            btn.classList.add('loading');
+        };
+
+        function setLang(lang) {
+            document.getElementById('report-content').innerText = reportData[lang];
+            document.querySelectorAll('.lang-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(`btn-${lang}`).classList.add('active');
+        }
+
+        function toggleChat() {
+            const widget = document.getElementById('chatWidget');
+            const toggle = document.getElementById('chatToggle');
+            widget.classList.toggle('active');
+            toggle.classList.toggle('hidden');
+        }
+
+        function handleKeyPress(e) {
+            if (e.key === 'Enter') sendMessage();
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const messages = document.getElementById('chatMessages');
+            const sendBtn = document.getElementById('sendBtn');
+            const question = input.value.trim();
+
+            if (!question) return;
+
+            // Add user message
+            appendMessage('user', question);
+            input.value = '';
+            
+            input.disabled = true;
+            sendBtn.disabled = true;
+
+            // Add AI thinking bubble
+            const thinkingDiv = appendMessage('ai', 'AI is analyzing images...');
+
+            try {
+                const response = await fetch('/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ question: question })
+                });
+                const data = await response.json();
+                thinkingDiv.innerText = data.response;
+            } catch (error) {
+                thinkingDiv.innerText = "I'm sorry, I couldn't reach the analysis engine. Please check your connection.";
+            } finally {
+                input.disabled = false;
+                sendBtn.disabled = false;
+                input.focus();
+                messages.scrollTop = messages.scrollHeight;
+            }
+        }
+
+        function appendMessage(sender, text) {
+            const messages = document.getElementById('chatMessages');
+            const div = document.createElement('div');
+            div.className = `message ${sender}-message`;
+            div.innerText = text;
+            messages.appendChild(div);
+            messages.scrollTop = messages.scrollHeight;
+            return div;
+        }
+    </script>
+</body>
+
+</html>
