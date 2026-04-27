@@ -12,6 +12,12 @@ A professional Flask-based web application for enhancing medical scans (X-rays, 
 - **Clinical PDF Reports**: Generate and download professional medical reports with embedded images and analysis.
 - **Interactive Medical Assistant**: Real-time AI chat for querying specific details about the scan.
 
+## 🧠 Model & Methodology
+
+- **Pre-training**: The base model was rigorously trained on a large dataset of **CT scan images** to learn complex anatomical structures and noise patterns.
+- **Transfer Learning**: The model was further fine-tuned via **transfer learning on X-ray images**, enabling it to generalize across different medical imaging modalities.
+- **Optimal Usage**: While the model is versatile, it yields the **best enhancement results when used with noisy CT scan images**, specifically designed to handle low-dose or high-noise clinical acquisition environments.
+
 ## 🛠️ Tech Stack
 
 - **Backend**: Flask (Python)
